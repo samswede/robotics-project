@@ -1,0 +1,15 @@
+# Binary CAD/vendor assets go through Git LFS (run `git lfs install` once).
+*.step   filter=lfs diff=lfs merge=lfs -text
+*.stp    filter=lfs diff=lfs merge=lfs -text
+*.STEP   filter=lfs diff=lfs merge=lfs -text
+*.f3d    filter=lfs diff=lfs merge=lfs -text
+*.f3z    filter=lfs diff=lfs merge=lfs -text
+*.stl    filter=lfs diff=lfs merge=lfs -text
+*.3mf    filter=lfs diff=lfs merge=lfs -text
+*.usd    filter=lfs diff=lfs merge=lfs -text
+*.usdc   filter=lfs diff=lfs merge=lfs -text
+*.blend  filter=lfs diff=lfs merge=lfs -text
+# KiCad files are text: keep them diffable
+*.kicad_pcb text
+*.kicad_sch text
+*.kicad_pro text

@@ -1,0 +1,60 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# projects/arm/specs.yaml — single source of truth for THIS robot.
+# Units: mm, g, deg (the tools convert to m, kg, rad for sim; never do it by hand).
+# Team-wide values (fasteners, inserts, actuators, materials, DFM) are in
+# shared/specs.yaml and are available to scripts as specs["shared"].
+# ─────────────────────────────────────────────────────────────────────────────
+project:
+  name: arm
+  description: 3-DOF desktop arm (yaw, shoulder pitch, elbow pitch) driven by hobby servos
+  owners: ["@arm-team-lead"]        # GitHub handles; mirror in .github/CODEOWNERS
+  mass_budget_g: 900                # whole robot incl. actuators
+
+# ── CAD parts → cad/build123d/<script>. params are passed to build(specs, **params).
+#    print_rpy_deg: how the part sits on the print bed (used by `rb print` overhang check)
+parts:
+  base_plate: {script: base_plate.py, material: PETG}
+  turret:     {script: u_bracket.py, material: PETG, params: {pivot_height_mm: 50}}
+  upper_arm:  {script: link.py, material: PETG, params: {length_mm: 150}}
+  forearm:    {script: link.py, material: PETG, params: {length_mm: 120, distal_actuator: null}}
+
+# ── Kinematics. Every link frame: origin on its proximal joint axis, +Z = that axis.
+#    A joint's origin_mm / rpy_deg place the child frame in the parent frame
+#    (URDF convention: rpy = fixed-axis roll, pitch, yaw).
+#    rpy [90,0,0] turns a link's +Z into the parent's -Y → a pitch joint whose link
+#    extends along +X (horizontal at zero) and lifts for positive angles.
+robot:
+  name: arm
+  base: {fixed: true, pos_mm: [0, 0, 0]}
+  links:
+    - {name: base, part: base_plate, collision: {box: [160, 120, 6], pos_mm: [-20, 0, 3]}}
+    - {name: turret, part: turret}             # collision: auto → CAD bounding box
+    - {name: upper_arm, part: upper_arm}
+    - name: forearm
+      part: forearm
+      extra_masses: [{name: gripper_placeholder, mass_g: 40, pos_mm: [130, 0, 4], box_mm: [30, 30, 30]}]
+  joints:
+    - {name: shoulder_yaw, parent: base, child: turret, origin_mm: [0, 0, 6],
+       limit_deg: [-150, 150], actuator: servo_std, hw: {channel: 0}}
+    - {name: shoulder_pitch, parent: turret, child: upper_arm, origin_mm: [0, 0, 50], rpy_deg: [90, 0, 0],
+       limit_deg: [-20, 110], actuator: servo_std, hw: {channel: 1}}
+    - {name: elbow, parent: upper_arm, child: forearm, origin_mm: [150, 0, 8],
+       limit_deg: [-25, 135], actuator: servo_std, hw: {channel: 2}}
+
+# ── Electronics ↔ mechanics interface. Edge.Cuts and mounting holes in KiCad MUST match.
+#    pose_mm: board centre (x, y) and bottom-face z, in the frame of `mounted_in`.
+electronics:
+  boards:
+    mainboard:
+      kicad_project: electronics/mainboard/mainboard.kicad_pro   # create in KiCad 10
+      outline_mm: [50, 40]
+      thickness_mm: 1.6
+      mount_holes_mm: [[-20, -15], [20, -15], [20, 15], [-20, 15]]
+      mount_hole_fastener: M3
+      mounted_in: base_plate
+      pose_mm: [-65, 0, 14]
+      keepout_top_mm: 12            # tallest component (electrolytic caps, connectors)
+      high_current_nets: [VSERVO, VBAT, GND]   # flagged for human review
+
+# ── Overrides of shared sim defaults (see shared/specs.yaml sim:)
+sim: {}

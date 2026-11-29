@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(uv run rb:*)",
+      "Bash(uv sync:*)",
+      "Bash(uv run python projects/:*)",
+      "Bash(uv run python tools/:*)",
+      "Bash(kicad-cli:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git worktree list:*)",
+      "Read(projects/**)",
+      "Read(shared/**)",
+      "Read(docs/**)"
+    ],
+    "deny": [
+      "Edit(projects/*/exports/**)",
+      "Write(projects/*/exports/**)",
+      "Edit(projects/*/firmware/generated/**)",
+      "Write(projects/*/firmware/generated/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/layer_reminder.py\"" }]
+      }
+    ]
+  }
+}

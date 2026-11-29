@@ -1,0 +1,98 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# shared/specs.yaml — TEAM-WIDE single source of truth.
+#
+# Everything here is shared by every project under projects/. Project-specific
+# interfaces (link lengths, PCB outline, joint limits) live in
+# projects/<name>/specs.yaml. Scripts get both merged:  specs["shared"][...]
+#
+# Changing this file affects every team → it needs review from every project
+# owner (see .github/CODEOWNERS).
+#
+# Units: CAD/KiCad side = mm, g, deg. The tools convert to m, kg, rad for sim.
+# Values marked "nominal" are typical catalogue numbers — VERIFY against the
+# datasheet of the part you actually bought, then delete the "nominal" note.
+# ─────────────────────────────────────────────────────────────────────────────
+units:
+  cad: {length: mm, mass: g, angle: deg}
+  sim: {length: m, mass: kg, angle: rad, force: N}
+
+# ── Materials (density in g/cm³). effective_fill ≈ fraction of solid volume
+#    actually printed (walls + infill). Used for CAD mass estimates. Replace with
+#    the slicer's reported filament mass when you have it.
+materials:
+  PLA:  {density_g_cm3: 1.24, effective_fill: 0.55}
+  PETG: {density_g_cm3: 1.27, effective_fill: 0.55}
+  ASA:  {density_g_cm3: 1.07, effective_fill: 0.55}
+  PA_CF: {density_g_cm3: 1.20, effective_fill: 0.60}
+  TPU:  {density_g_cm3: 1.21, effective_fill: 0.40}
+  AL6061: {density_g_cm3: 2.70, effective_fill: 1.0}
+
+# ── Metric fasteners (mm). clearance = through hole for the screw.
+fasteners:
+  M2:   {clearance_dia: 2.4, head_dia: 3.8, head_height: 2.0, nut_af: 4.0, nut_thickness: 1.6}
+  M2_5: {clearance_dia: 2.9, head_dia: 4.5, head_height: 2.5, nut_af: 5.0, nut_thickness: 2.0}
+  M3:   {clearance_dia: 3.4, head_dia: 5.5, head_height: 3.0, nut_af: 5.5, nut_thickness: 2.4}
+  M4:   {clearance_dia: 4.5, head_dia: 7.0, head_height: 4.0, nut_af: 7.0, nut_thickness: 3.2}
+
+# ── Heat-set inserts (CNC Kitchen / Ruthex style). Verify against your supplier.
+heat_set_inserts:
+  M2:   {bore_dia: 3.2, depth: 4.0, lead_in_chamfer: 0.5}
+  M2_5: {bore_dia: 3.6, depth: 5.0, lead_in_chamfer: 0.5}
+  M3:   {bore_dia: 4.0, depth: 5.7, lead_in_chamfer: 0.5}   # M3x5.7
+  M4:   {bore_dia: 5.6, depth: 8.1, lead_in_chamfer: 0.5}
+
+# ── FDM design-for-manufacturing rules (0.4 mm nozzle).
+dfm:
+  nozzle_dia: 0.4
+  line_width: 0.42              # make load-bearing walls multiples of this
+  layer_height: 0.2
+  sliding_fit_radial: 0.2       # +0.2 mm radial  (+0.4 mm on diameter)
+  press_fit_radial: [-0.05, 0.0]
+  max_overhang_deg: 45          # measured from vertical
+  teardrop_above_dia: 5.0       # horizontal holes larger than this → teardrop
+  min_wall: 1.26                # 3 lines
+
+# ── Actuator catalogue, shared so the arm and leg teams can use the same motors.
+#    torque values are in N·m and speeds in rad/s, which sim uses directly.
+#    body_mm is the bounding box used for mass/inertia and clearance checks.
+actuators:
+  servo_std:                    # standard-size hobby servo (MG996R class) — nominal
+    kind: servo
+    mass_g: 55
+    body_mm: [40.7, 19.7, 42.9]
+    stall_torque_nm: 1.0
+    max_speed_rad_s: 5.2
+    mount_holes_mm: [[-24.0, -5.0], [-24.0, 5.0], [24.0, -5.0], [24.0, 5.0]]
+    mount_hole_fastener: M3
+    horn_spline: 25T
+    shaft_offset_mm: 10.0       # output shaft distance from body centre, along the long axis
+  servo_smart_sts3215:          # Feetech STS3215 serial bus servo (12 V) — nominal
+    kind: servo
+    mass_g: 55
+    body_mm: [45.2, 24.7, 35.0]
+    stall_torque_nm: 2.9
+    max_speed_rad_s: 4.7
+    mount_hole_fastener: M2
+  bldc_5010_cycloidal:          # placeholder for a printed cycloidal-drive BLDC — nominal
+    kind: bldc
+    mass_g: 320
+    body_mm: [60.0, 60.0, 45.0]
+    stall_torque_nm: 6.0
+    max_speed_rad_s: 15.0
+    bolt_circle_dia: 25.0
+    shaft_dia: 6.0
+    mount_hole_fastener: M3
+
+# ── Simulation defaults (overridable per project under sim:)
+sim:
+  timestep_s: 0.001
+  settle_s: 1.0                 # hold zero pose under gravity
+  sweep_period_s: 2.0           # then sweep each joint in turn for one sine period
+  tracking_tol_deg: 10.0
+  max_penetration_mm: 3.0
+  max_joint_speed_rad_s: 50.0
+  sweep_fraction_of_limits: 0.6
+  joint_damping: 0.05
+  joint_armature: 0.002
+  servo_kp: 20.0                # position-servo gain, N·m/rad (clipped by stall torque)
+  servo_kv: 0.5

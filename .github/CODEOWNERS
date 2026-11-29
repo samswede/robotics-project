@@ -1,0 +1,9 @@
+# Replace the placeholder handles with real GitHub usernames on day one.
+# Changes to shared/ affect every robot → every project owner reviews.
+*                     @samswede
+/shared/              @samswede @arm-team-lead @leg-team-lead
+/tools/               @samswede
+/CLAUDE.md            @samswede
+/.claude/             @samswede
+/projects/arm/        @arm-team-lead
+/projects/leg/        @leg-team-lead

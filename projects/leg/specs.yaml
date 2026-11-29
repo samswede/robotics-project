@@ -1,0 +1,45 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# projects/leg/specs.yaml — single source of truth for THIS robot.
+# Units: mm, g, deg (the tools convert to m, kg, rad for sim; never do it by hand).
+# Team-wide values live in shared/specs.yaml → specs["shared"].
+# ─────────────────────────────────────────────────────────────────────────────
+project:
+  name: leg
+  description: 2-DOF leg (hip pitch, knee pitch) on a fixed test rig, foot touching the ground
+  owners: ["@leg-team-lead"]
+  mass_budget_g: 600
+
+parts:
+  hip_mount: {script: u_bracket.py, material: PETG, params: {pivot_height_mm: -50}, print_rpy_deg: [180, 0, 0]}
+  thigh:     {script: link.py, material: PETG, params: {length_mm: 140}}
+  shin:      {script: link.py, material: PETG, params: {length_mm: 140, distal_actuator: null, foot_dia_mm: 24}}
+
+# Link frames: origin on the proximal joint axis, +Z = joint axis, links extend along +X.
+# rpy [90, 90, 0] on the hip turns the thigh's +X straight down (-Z world) and its +Z
+# into world -Y, so positive hip angle swings the foot forward (+X).
+robot:
+  name: leg
+  # Test stand: the hip plate rides a passive vertical rail (rail: z), released 20 mm above
+  # foot-contact height, so the sim does a gravity drop and the leg then carries its own weight.
+  # Other options: {fixed: true} bolts the hip in place; {fixed: false} = free-floating body.
+  base: {rail: z, pos_mm: [0, 0, 362]}
+  links:
+    - {name: hip, part: hip_mount}
+    - {name: thigh, part: thigh}
+    - name: shin
+      part: shin
+      contact_sensor: true                    # touch sensor on the FIRST collision primitive
+      collision:
+        - {cylinder: [24, 16], pos_mm: [140, 0, 8]}   # foot boss (cylinder axis = link Z)
+        - {box: [140, 28, 8], pos_mm: [70, 0, 4]}
+  joints:
+    - {name: hip_pitch, parent: hip, child: thigh, origin_mm: [0, 0, -50], rpy_deg: [90, 90, 0],
+       limit_deg: [-60, 80], actuator: servo_std, hw: {channel: 0}}
+    - {name: knee, parent: thigh, child: shin, origin_mm: [140, 0, 8],
+       limit_deg: [-130, 5], actuator: servo_std, hw: {channel: 1}}
+
+electronics:
+  boards: {}        # add a board here (see projects/arm/specs.yaml) once you start a KiCad project
+
+sim:
+  tracking_tol_deg: 12.0

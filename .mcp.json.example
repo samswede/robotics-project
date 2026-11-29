@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "type": "stdio",
+      "command": "<command from the KiCad MCP server's README, e.g. node or python3>",
+      "args": ["<absolute path to the server entry point>"]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# projects/<name>/specs.yaml — single source of truth for THIS robot.
+# Units: mm, g, deg. The tools convert to m, kg, rad for sim; never convert by hand.
+# Team-wide values (fasteners, inserts, actuators, materials, DFM) live in
+# shared/specs.yaml and are available to part scripts as specs["shared"].
+# See projects/arm/specs.yaml and projects/leg/specs.yaml for complete examples.
+# ─────────────────────────────────────────────────────────────────────────────
+project:
+  name: TEMPLATE
+  description: one line on what this robot is
+  owners: ["@your-github-handle"]
+  mass_budget_g: 500
+
+parts:
+  motor_mount: {script: motor_mount.py, material: PETG}
+
+# Uncomment and fill in once you have more than one part (see projects/arm/specs.yaml).
+# robot:
+#   name: TEMPLATE
+#   base: {fixed: true, pos_mm: [0, 0, 0]}
+#   links:
+#     - {name: base, part: motor_mount}
+#   joints: []
+
+electronics:
+  boards: {}
+
+sim: {}

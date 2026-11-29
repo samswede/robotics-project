@@ -1,0 +1,49 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  projects:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.ls.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ls
+        run: echo "list=$(ls -d projects/*/specs.yaml | cut -d/ -f2 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: projects
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.projects.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: astral-sh/setup-uv@v6
+      - name: OpenGL libs for headless rendering
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libegl1 libosmesa6 > /dev/null
+      - run: uv sync --frozen
+      - name: rb verify ${{ matrix.project }}
+        env:
+          MUJOCO_GL: osmesa
+          PYOPENGL_PLATFORM: osmesa
+        run: uv run rb verify ${{ matrix.project }}
+      - if: always()
+        name: Summary
+        run: cat projects/${{ matrix.project }}/exports/verify_report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exports-${{ matrix.project }}
+          path: |
+            projects/${{ matrix.project }}/exports/renders
+            projects/${{ matrix.project }}/exports/sim
+            projects/${{ matrix.project }}/exports/urdf
+            projects/${{ matrix.project }}/exports/3mf
+            projects/${{ matrix.project }}/exports/verify_report.md
